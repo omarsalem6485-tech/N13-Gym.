@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N13 GYM — FORGE YOUR LEGEND</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Cairo:wght@300;400;600;700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --p:#7b2fff;--m:#d400ff;--gold:#ffb700;
+  --s:#c0c0c0;--sl:#f0f0f0;--dk:#030006;
+  --glow:0 0 40px rgba(212,0,255,.5);
+  --glow2:0 0 80px rgba(123,47,255,.4);
+  --gold-glow:0 0 30px rgba(255,183,0,.5);
+}
+html{scroll-behavior:smooth;}
+body{font-family:'Cairo',sans-serif;background:var(--dk);color:#fff;overflow-x:hidden;cursor:none;}
+
+/* ── LOADER ── */
+#loader{position:fixed;inset:0;z-index:99999;background:var(--dk);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s,visibility .8s;}
+#loader.hide{opacity:0;visibility:hidden;}
+.loader-logo{font-family:'Orbitron',sans-serif;font-size:4rem;font-weight:900;background:linear-gradient(135deg,var(--sl),var(--m));-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:pulse 1s ease infinite alternate;letter-spacing:6px;}
+.loader-bar{width:300px;height:3px;background:rgba(255,255,255,.1);border-radius:2px;margin-top:30px;overflow:hidden;}
+.loader-fill{height:100%;background:linear-gradient(90deg,var(--p),var(--m));border-radius:2px;animation:load 2s ease forwards;}
+.loader-text{color:var(--s);font-size:.85rem;margin-top:14px;letter-spacing:3px;text-transform:uppercase;animation:blink 1s ease infinite;}
+@keyframes load{from{width:0}to{width:100%}}
+@keyframes pulse{from{filter:drop-shadow(0 0 10px rgba(212,0,255,.4))}to{filter:drop-shadow(0 0 30px rgba(212,0,255,.9))}}
+@keyframes blink{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* ── CURSOR ── */
+.cur{width:16px;height:16px;border:2px solid var(--m);border-radius:50%;position:fixed;pointer-events:none;z-index:99998;mix-blend-mode:difference;transition:transform .1s;}
+.cur-dot{width:4px;height:4px;background:var(--m);border-radius:50%;position:fixed;pointer-events:none;z-index:99998;transform:translate(-50%,-50%);}
+.cur.hover{transform:scale(3);border-color:var(--gold);}
+
+/* ── THREE.JS CANVAS ── */
+#three-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:16px 50px;display:flex;align-items:center;justify-content:space-between;transition:all .4s;}
+nav.scrolled{background:rgba(3,0,6,.92);backdrop-filter:blur(24px);border-bottom:1px solid rgba(212,0,255,.15);}
+.nav-logo{font-family:'Orbitron',sans-serif;font-size:1.6rem;font-weight:900;background:linear-gradient(135deg,var(--sl),var(--m));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:5px;}
+.nav-links{display:flex;gap:32px;list-style:none;}
+.nav-links a{color:rgba(255,255,255,.6);text-decoration:none;font-size:.85rem;font-weight:700;transition:color .3s;letter-spacing:2px;text-transform:uppercase;position:relative;}
+.nav-links a::after{content:'';position:absolute;bottom:-5px;left:0;right:0;height:1px;background:var(--m);transform:scaleX(0);transition:transform .3s;}
+.nav-links a:hover{color:#fff;}.nav-links a:hover::after{transform:scaleX(1);}
+.nav-cta{background:transparent;border:1px solid rgba(212,0,255,.5);color:var(--m);padding:10px 28px;border-radius:4px;font-family:'Cairo',sans-serif;font-weight:700;font-size:.88rem;cursor:pointer;transition:all .3s;letter-spacing:1px;position:relative;overflow:hidden;}
+.nav-cta::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--p),var(--m));opacity:0;transition:opacity .3s;}
+.nav-cta:hover::before{opacity:1;}
+.nav-cta span{position:relative;z-index:1;}
+.nav-cta:hover{color:#fff;box-shadow:var(--glow);}
+.hamburger{display:none;cursor:pointer;background:none;border:none;color:#fff;font-size:1.4rem;}
+@media(max-width:768px){.nav-links{display:none;}.hamburger{display:block;}nav{padding:14px 20px;}}
+
+/* ── HERO ── */
+#hero{height:100vh;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;overflow:hidden;}
+.hero-inner{text-align:center;position:relative;z-index:2;}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--m);font-size:.78rem;font-weight:700;letter-spacing:5px;text-transform:uppercase;margin-bottom:20px;opacity:0;animation:slideDown .8s ease .5s forwards;}
+.hero-eyebrow::before,.hero-eyebrow::after{content:'';width:40px;height:1px;background:var(--m);}
+.hero-name{font-family:'Bebas Neue',sans-serif;font-size:clamp(6rem,18vw,16rem);line-height:.85;margin-bottom:0;opacity:0;animation:heroIn 1.2s cubic-bezier(.16,1,.3,1) .7s forwards;position:relative;}
+.hero-name .n13{background:linear-gradient(180deg,#fff 0%,var(--sl) 40%,var(--m) 80%,var(--p) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 60px rgba(212,0,255,.6));display:block;}
+.hero-name .gym{font-size:.4em;background:linear-gradient(135deg,var(--sl),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:20px;display:block;margin-top:-10px;}
+.hero-sub{font-size:clamp(.95rem,2vw,1.3rem);color:rgba(255,255,255,.5);letter-spacing:4px;text-transform:uppercase;margin:24px 0 44px;opacity:0;animation:fadeUp .8s ease 1.2s forwards;}
+.hero-ctas{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;opacity:0;animation:fadeUp .8s ease 1.4s forwards;}
+
+/* HERO SCROLL INDICATOR */
+.scroll-hint{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:rgba(255,255,255,.3);font-size:.7rem;letter-spacing:3px;text-transform:uppercase;z-index:2;animation:fadeUp 1s ease 2s both;}
+.scroll-line{width:1px;height:50px;background:linear-gradient(to bottom,transparent,var(--m));animation:scrollLine 2s ease infinite;}
+@keyframes scrollLine{0%{transform:scaleY(0);transform-origin:top;}50%{transform:scaleY(1);transform-origin:top;}51%{transform:scaleY(1);transform-origin:bottom;}100%{transform:scaleY(0);transform-origin:bottom;}}
+
+/* ── BUTTONS ── */
+.btn-fire{background:linear-gradient(135deg,var(--p),var(--m));color:#fff;border:none;padding:16px 44px;border-radius:4px;font-family:'Cairo',sans-serif;font-weight:700;font-size:1rem;cursor:pointer;transition:all .3s;text-decoration:none;display:inline-block;position:relative;overflow:hidden;letter-spacing:1px;}
+.btn-fire::before{content:'';position:absolute;top:50%;left:50%;width:0;height:0;background:rgba(255,255,255,.15);border-radius:50%;transform:translate(-50%,-50%);transition:width .5s,height .5s;}
+.btn-fire:hover::before{width:300px;height:300px;}
+.btn-fire:hover{transform:translateY(-3px);box-shadow:var(--glow),0 20px 40px rgba(0,0,0,.4);}
+.btn-ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25);padding:16px 44px;border-radius:4px;font-family:'Cairo',sans-serif;font-weight:700;font-size:1rem;cursor:pointer;transition:all .3s;text-decoration:none;display:inline-block;letter-spacing:1px;backdrop-filter:blur(10px);}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold);box-shadow:var(--gold-glow);transform:translateY(-3px);}
+
+/* ── SECTION COMMON ── */
+.sec{position:relative;z-index:1;padding:120px 60px;max-width:1400px;margin:0 auto;}
+@media(max-width:768px){.sec{padding:70px 20px;}}
+.sec-label{display:flex;align-items:center;gap:14px;margin-bottom:14px;justify-content:center;}
+.sec-label span{font-size:.72rem;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:var(--m);}
+.sec-label::before,.sec-label::after{content:'';flex:1;max-width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--m));}
+.sec-label::before{background:linear-gradient(90deg,transparent,var(--m));}
+.sec-label::after{background:linear-gradient(270deg,transparent,var(--m));}
+.sec-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,6vw,5.5rem);text-align:center;line-height:.9;margin-bottom:16px;letter-spacing:3px;}
+.sec-title em{font-style:normal;background:linear-gradient(135deg,var(--sl),var(--m));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.sec-sub{text-align:center;color:rgba(255,255,255,.45);font-size:1rem;margin-bottom:70px;letter-spacing:1px;}
+
+/* ── MARQUEE ── */
+.marquee-wrap{position:relative;z-index:1;overflow:hidden;padding:22px 0;background:linear-gradient(135deg,rgba(123,47,255,.12),rgba(212,0,255,.08));border-top:1px solid rgba(212,0,255,.2);border-bottom:1px solid rgba(212,0,255,.2);}
+.marquee-track{display:flex;gap:60px;animation:marquee 20s linear infinite;white-space:nowrap;}
+.marquee-item{display:flex;align-items:center;gap:16px;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:4px;color:rgba(255,255,255,.35);}
+.marquee-item svg{width:16px;height:16px;color:var(--m);flex-shrink:0;}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── STATS ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:-2px;}
+@media(max-width:768px){.stats-row{grid-template-columns:repeat(2,1fr);}}
+.stat-block{padding:50px 30px;text-align:center;background:rgba(123,47,255,.06);border:1px solid rgba(123,47,255,.12);position:relative;overflow:hidden;transition:all .4s;}
+.stat-block::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--m),transparent);transform:scaleX(0);transition:transform .4s;}
+.stat-block:hover::before{transform:scaleX(1);}
+.stat-block:hover{background:rgba(123,47,255,.12);}
+.stat-num{font-family:'Bebas Neue',sans-serif;font-size:5rem;line-height:.9;background:linear-gradient(180deg,#fff,var(--m));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block;}
+.stat-lbl{color:rgba(255,255,255,.4);font-size:.78rem;letter-spacing:4px;text-transform:uppercase;margin-top:10px;}
+
+/* ── SERVICES ── */
+.svc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;}
+@media(max-width:900px){.svc-grid{grid-template-columns:1fr;}}
+.svc-card{background:rgba(123,47,255,.05);border:1px solid rgba(123,47,255,.1);padding:50px 40px;position:relative;overflow:hidden;transition:all .5s;cursor:pointer;}
+.svc-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(123,47,255,.08),rgba(212,0,255,.08));opacity:0;transition:opacity .4s;}
+.svc-card:hover{border-color:rgba(212,0,255,.4);transform:translateY(-4px);box-shadow:0 30px 60px rgba(0,0,0,.4),var(--glow);}
+.svc-card:hover::after{opacity:1;}
+.svc-num{font-family:'Bebas Neue',sans-serif;font-size:5rem;color:rgba(255,255,255,.04);position:absolute;top:20px;left:20px;line-height:1;z-index:0;}
+.svc-icon{width:56px;height:56px;margin-bottom:24px;position:relative;z-index:1;}
+.svc-icon svg{width:100%;height:100%;}
+.svc-card h3{font-size:1.3rem;font-weight:700;margin-bottom:12px;position:relative;z-index:1;}
+.svc-card p{color:rgba(255,255,255,.45);line-height:1.8;font-size:.9rem;position:relative;z-index:1;}
+.svc-arrow{position:absolute;bottom:30px;left:30px;width:36px;height:36px;border:1px solid rgba(212,0,255,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transition:all .3s;transform:translateX(-10px);z-index:1;}
+.svc-card:hover .svc-arrow{opacity:1;transform:translateX(0);}
+.svc-arrow svg{width:14px;height:14px;}
+
+/* ── SCHEDULE SECTION ── */
+.schedule-container{display:grid;grid-template-columns:1fr 1fr;gap:40px;}
+@media(max-width:900px){.schedule-container{grid-template-columns:1fr;}}
+.schedule-card{background:rgba(123,47,255,.06);border:1px solid rgba(123,47,255,.15);border-radius:4px;overflow:hidden;}
+.schedule-header{padding:28px 32px;background:linear-gradient(135deg,rgba(123,47,255,.2),rgba(212,0,255,.15));border-bottom:1px solid rgba(212,0,255,.15);display:flex;align-items:center;gap:14px;}
+.schedule-header svg{width:24px;height:24px;color:var(--m);}
+.schedule-header h3{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:2px;color:var(--sl);}
+.schedule-body{padding:24px 32px;}
+.time-entry{display:flex;align-items:center;gap:20px;padding:18px 0;border-bottom:1px solid rgba(255,255,255,.05);transition:all .3s;}
+.time-entry:last-child{border:none;}
+.time-entry:hover{padding-right:8px;}
+.time-dot{width:10px;height:10px;background:var(--m);border-radius:50%;flex-shrink:0;box-shadow:0 0 12px rgba(212,0,255,.6);}
+.time-info strong{display:block;font-size:1.05rem;font-weight:700;}
+.time-info span{color:rgba(255,255,255,.35);font-size:.82rem;letter-spacing:2px;}
+.highlight-card{background:linear-gradient(135deg,rgba(212,0,255,.08),rgba(123,47,255,.12));border-color:rgba(212,0,255,.3);}
+.highlight-card .schedule-header{background:linear-gradient(135deg,rgba(212,0,255,.25),rgba(123,47,255,.2));}
+
+/* ── PRICING ── */
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+@media(max-width:900px){.pricing-grid{grid-template-columns:1fr;}}
+.price-card{background:rgba(123,47,255,.06);border:1px solid rgba(123,47,255,.15);border-radius:4px;padding:40px 32px;position:relative;overflow:hidden;transition:all .5s;cursor:pointer;transform-style:preserve-3d;}
+.price-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--p),var(--m),transparent);transform:scaleX(0);transition:transform .5s;}
+.price-card:hover::before{transform:scaleX(1);}
+.price-card:hover{border-color:rgba(212,0,255,.4);box-shadow:0 40px 80px rgba(0,0,0,.5),0 0 60px rgba(212,0,255,.15);transform:translateY(-8px) rotateX(2deg);}
+.price-card.hero-plan{border-color:rgba(212,0,255,.4);background:linear-gradient(135deg,rgba(123,47,255,.12),rgba(212,0,255,.1));}
+.price-card.hero-plan::before{transform:scaleX(1);}
+.best-value{position:absolute;top:0;right:0;background:linear-gradient(135deg,var(--p),var(--m));padding:6px 18px;font-size:.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;clip-path:polygon(0 0,100% 0,100% 100%,10px 100%);}
+.price-plan{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:4px;color:rgba(255,255,255,.45);margin-bottom:8px;margin-top:10px;}
+.price-val{font-family:'Bebas Neue',sans-serif;font-size:4.5rem;line-height:.9;background:linear-gradient(135deg,#fff,var(--m));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block;}
+.price-currency{font-family:'Orbitron',sans-serif;font-size:.9rem;color:var(--m);font-weight:700;}
+.price-period{color:rgba(255,255,255,.3);font-size:.82rem;letter-spacing:2px;margin-bottom:28px;display:block;}
+.price-features{list-style:none;margin-bottom:32px;}
+.price-features li{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);color:rgba(255,255,255,.6);font-size:.88rem;display:flex;align-items:center;gap:10px;}
+.price-features li svg{width:14px;height:14px;flex-shrink:0;color:var(--m);}
+.price-features li.dim{color:rgba(255,255,255,.2);}
+.price-features li.dim svg{color:rgba(255,255,255,.15);}
+.price-note-box{background:rgba(212,0,255,.06);border:1px solid rgba(212,0,255,.15);border-radius:4px;padding:20px 24px;text-align:center;color:rgba(255,255,255,.5);font-size:.88rem;line-height:1.8;margin-top:40px;}
+.price-note-box strong{color:#fff;}
+
+/* ── CONTACT ── */
+.contact-layout{display:grid;grid-template-columns:1fr 1.4fr;gap:60px;align-items:start;}
+@media(max-width:900px){.contact-layout{grid-template-columns:1fr;}}
+.contact-side h3{font-family:'Bebas Neue',sans-serif;font-size:2.5rem;letter-spacing:3px;margin-bottom:30px;line-height:1;}
+.contact-side h3 em{font-style:normal;color:var(--m);}
+.cinfo{display:flex;align-items:center;gap:16px;padding:18px 22px;background:rgba(123,47,255,.06);border:1px solid rgba(123,47,255,.12);margin-bottom:12px;transition:all .3s;}
+.cinfo:hover{border-color:rgba(212,0,255,.35);transform:translateX(-4px);}
+.cinfo-icon{width:44px;height:44px;background:linear-gradient(135deg,rgba(123,47,255,.3),rgba(212,0,255,.3));display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.cinfo-icon svg{width:20px;height:20px;}
+.cinfo-text strong{display:block;font-size:.75rem;color:rgba(255,255,255,.35);letter-spacing:3px;text-transform:uppercase;}
+.cinfo-text span{font-weight:700;font-size:.98rem;}
+.wa-btn{display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(135deg,#128C7E,#25D366);color:#fff;padding:16px;font-family:'Cairo',sans-serif;font-weight:700;text-decoration:none;margin-top:24px;transition:all .3s;letter-spacing:1px;}
+.wa-btn:hover{transform:translateY(-3px);box-shadow:0 20px 40px rgba(37,211,102,.35);}
+.wa-btn svg{width:22px;height:22px;}
+.cform{background:rgba(123,47,255,.06);border:1px solid rgba(123,47,255,.12);padding:40px;}
+.cform h3{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:3px;margin-bottom:28px;}
+.fg{margin-bottom:18px;}
+.fg label{display:block;margin-bottom:7px;color:rgba(255,255,255,.4);font-size:.75rem;letter-spacing:3px;text-transform:uppercase;}
+.fg input,.fg select,.fg textarea{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(123,47,255,.2);border-top:none;border-left:none;border-right:none;padding:14px 16px;color:#fff;font-family:'Cairo',sans-serif;font-size:.95rem;transition:all .3s;outline:none;direction:rtl;border-radius:0;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--m);background:rgba(212,0,255,.04);}
+.fg select option{background:#0a0015;}
+.fg textarea{resize:vertical;min-height:100px;}
+
+/* ── WA FLOAT ── */
+.wa-float{position:fixed;bottom:32px;left:32px;z-index:5000;width:58px;height:58px;background:linear-gradient(135deg,#25D366,#128C7E);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px rgba(37,211,102,.4);cursor:pointer;transition:all .3s;text-decoration:none;}
+.wa-float:hover{transform:scale(1.12) rotate(-5deg);box-shadow:0 12px 50px rgba(37,211,102,.6);}
+.wa-float svg{width:28px;height:28px;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(120px);background:linear-gradient(135deg,var(--p),var(--m));color:#fff;padding:14px 32px;font-weight:700;z-index:9999;transition:transform .4s;box-shadow:var(--glow);letter-spacing:1px;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* ── FOOTER ── */
+footer{position:relative;z-index:1;background:rgba(3,0,6,.95);border-top:1px solid rgba(123,47,255,.2);padding:60px 60px 28px;text-align:center;}
+.foot-logo{font-family:'Bebas Neue',sans-serif;font-size:3rem;letter-spacing:8px;background:linear-gradient(135deg,var(--sl),var(--m));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block;margin-bottom:8px;}
+.foot-tagline{color:rgba(255,255,255,.25);font-size:.75rem;letter-spacing:5px;text-transform:uppercase;margin-bottom:30px;}
+.socials{display:flex;justify-content:center;gap:12px;margin-bottom:40px;}
+.socials a{width:42px;height:42px;border:1px solid rgba(123,47,255,.3);display:flex;align-items:center;justify-content:center;transition:all .3s;}
+.socials a:hover{border-color:var(--m);background:rgba(212,0,255,.12);transform:translateY(-3px);}
+.socials a svg{width:16px;height:16px;}
+.foot-bottom{color:rgba(255,255,255,.2);font-size:.78rem;letter-spacing:2px;padding-top:20px;border-top:1px solid rgba(255,255,255,.04);}
+
+/* ── ANIMATIONS ── */
+@keyframes heroIn{from{opacity:0;transform:translateY(60px) scale(.95);}to{opacity:1;transform:translateY(0) scale(1);}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-16px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .8s ease,transform .8s ease;}
+.reveal.in{opacity:1;transform:translateY(0);}
+.reveal-left{opacity:0;transform:translateX(-50px);transition:opacity .8s ease,transform .8s ease;}
+.reveal-left.in{opacity:1;transform:translateX(0);}
+.reveal-right{opacity:0;transform:translateX(50px);transition:opacity .8s ease,transform .8s ease;}
+.reveal-right.in{opacity:1;transform:translateX(0);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--dk);}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--p),var(--m));}
+
+/* glitch effect for logo */
+.glitch{position:relative;}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;top:0;left:0;width:100%;height:100%;font-family:inherit;font-size:inherit;font-weight:inherit;}
+.glitch::before{background:linear-gradient(180deg,#fff 0%,var(--sl) 40%,var(--m) 80%,var(--p) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;left:2px;text-shadow:none;animation:glitch1 3s infinite;}
+.glitch::after{background:linear-gradient(180deg,#fff 0%,var(--sl) 40%,#00ffff 80%) ;-webkit-background-clip:text;-webkit-text-fill-color:transparent;left:-2px;animation:glitch2 3s infinite;}
+@keyframes glitch1{0%,90%,100%{clip-path:none;transform:none;}92%{clip-path:polygon(0 20%,100% 20%,100% 30%,0 30%);transform:translateX(3px);}95%{clip-path:polygon(0 60%,100% 60%,100% 70%,0 70%);transform:translateX(-2px);}}
+@keyframes glitch2{0%,88%,100%{clip-path:none;transform:none;}91%{clip-path:polygon(0 40%,100% 40%,100% 55%,0 55%);transform:translateX(-4px);}94%{clip-path:polygon(0 10%,100% 10%,100% 20%,0 20%);transform:translateX(3px);}}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">N13</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+  <div class="loader-text">FORGING YOUR GYM...</div>
+</div>
+
+<!-- CURSOR -->
+<div class="cur" id="cur"></div>
+<div class="cur-dot" id="curDot"></div>
+
+<!-- THREE.JS CANVAS -->
+<canvas id="three-canvas"></canvas>
+
+<!-- WA FLOAT -->
+<a class="wa-float" href="https://wa.me/201090538057" target="_blank">
+  <svg viewBox="0 0 24 24" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+</a>
+
+<div class="toast" id="toast"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-logo">N13</div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#services">SERVICES</a></li>
+    <li><a href="#schedule">SCHEDULE</a></li>
+    <li><a href="#pricing">PRICING</a></li>
+    <li><a href="#contact">CONTACT</a></li>
+  </ul>
+  <button class="nav-cta" onclick="goContact()"><span>انضم الآن</span></button>
+  <button class="hamburger" onclick="toggleNav()">&#9776;</button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">الإسكندرية &nbsp;·&nbsp; Egypt &nbsp;·&nbsp; Since 2020</div>
+    <h1 class="hero-name">
+      <span class="n13 glitch" data-text="N13">N13</span>
+      <span class="gym">GYM</span>
+    </h1>
+    <p class="hero-sub">FORGE YOUR LEGEND &nbsp;·&nbsp; حوّل جسمك</p>
+    <div class="hero-ctas">
+      <a href="#pricing" class="btn-fire">ابدأ رحلتك</a>
+      <a href="https://wa.me/201090538057" target="_blank" class="btn-ghost">تواصل معنا</a>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <span>SCROLL</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track" id="marquee">
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>STRENGTH TRAINING</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>CARDIO ZONE</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>تدريب الأثقال</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>ELITE COACHING</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>OPEN 7 DAYS</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>الإسكندرية</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>STRENGTH TRAINING</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>CARDIO ZONE</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>تدريب الأثقال</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>ELITE COACHING</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>OPEN 7 DAYS</div>
+    <div class="marquee-item"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>الإسكندرية</div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-row" style="position:relative;z-index:1">
+  <div class="stat-block reveal"><span class="stat-num" data-target="500">0</span><div class="stat-lbl">Active Members</div></div>
+  <div class="stat-block reveal" style="transition-delay:.1s"><span class="stat-num" data-target="10">0</span><div class="stat-lbl">Elite Coaches</div></div>
+  <div class="stat-block reveal" style="transition-delay:.2s"><span class="stat-num" data-target="50">0</span><div class="stat-lbl">Machines</div></div>
+  <div class="stat-block reveal" style="transition-delay:.3s"><span class="stat-num" data-target="5">0</span><div class="stat-lbl">Years Strong</div></div>
+</div>
+
+<!-- SERVICES -->
+<div class="sec" id="services">
+  <div class="sec-label reveal"><span>WHAT WE OFFER</span></div>
+  <h2 class="sec-title reveal">FORGE YOUR <em>STRENGTH</em></h2>
+  <p class="sec-sub reveal">كل ما تحتاجه لتكون نسخة أقوى من نفسك</p>
+  <div class="svc-grid">
+
+    <div class="svc-card reveal">
+      <div class="svc-num">01</div>
+      <div class="svc-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#grad1)" stroke-width="1.5">
+          <defs><linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7b2fff"/><stop offset="100%" stop-color="#d400ff"/></linearGradient></defs>
+          <rect x="2" y="7" width="20" height="10" rx="2"/><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+        </svg>
+      </div>
+      <h3>تدريب الأثقال</h3>
+      <p>أجهزة احترافية من أفضل الماركات العالمية. كل ما تحتاجه لبناء الكتلة العضلية وتطوير قوتك بشكل علمي.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="var(--m)" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </div>
+
+    <div class="svc-card reveal" style="transition-delay:.1s">
+      <div class="svc-num">02</div>
+      <div class="svc-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#grad2)" stroke-width="1.5">
+          <defs><linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7b2fff"/><stop offset="100%" stop-color="#d400ff"/></linearGradient></defs>
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+      </div>
+      <h3>الكارديو المتقدم</h3>
+      <p>أحدث أجهزة التريدميل والإيليبتيكال والدراجات. تقنية متطورة لحرق أقصى سعرات وتحسين صحة القلب.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="var(--m)" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </div>
+
+    <div class="svc-card reveal" style="transition-delay:.2s">
+      <div class="svc-num">03</div>
+      <div class="svc-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#grad3)" stroke-width="1.5">
+          <defs><linearGradient id="grad3" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7b2fff"/><stop offset="100%" stop-color="#d400ff"/></linearGradient></defs>
+          <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+        </svg>
+      </div>
+      <h3>تدريب شخصي</h3>
+      <p>مدرب خاص من أفضل المدربين في مصر. خطة تدريب مخصصة 100% لأهدافك ومستواك الحالي.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="var(--m)" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </div>
+
+    <div class="svc-card reveal" style="transition-delay:.1s">
+      <div class="svc-num">04</div>
+      <div class="svc-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#grad4)" stroke-width="1.5">
+          <defs><linearGradient id="grad4" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ffb700"/><stop offset="100%" stop-color="#d400ff"/></linearGradient></defs>
+          <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+        </svg>
+      </div>
+      <h3>تتبع النتائج</h3>
+      <p>قياسات جسم علمية دورية. متابعة التقدم بدقة وتعديل الخطة لضمان وصولك لأهدافك في الوقت المحدد.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="var(--m)" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </div>
+
+    <div class="svc-card reveal" style="transition-delay:.2s">
+      <div class="svc-num">05</div>
+      <div class="svc-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#grad5)" stroke-width="1.5">
+          <defs><linearGradient id="grad5" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7b2fff"/><stop offset="100%" stop-color="#ffb700"/></linearGradient></defs>
+          <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+        </svg>
+      </div>
+      <h3>مجتمع النخبة</h3>
+      <p>انضم لمجموعة من الأشخاص الجادين في تطوير أنفسهم. الأجواء التحفيزية تصنع الفارق الحقيقي.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="var(--m)" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </div>
+
+    <div class="svc-card reveal" style="transition-delay:.3s">
+      <div class="svc-num">06</div>
+      <div class="svc-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#grad6)" stroke-width="1.5">
+          <defs><linearGradient id="grad6" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#d400ff"/><stop offset="100%" stop-color="#ffb700"/></linearGradient></defs>
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+      <h3>مواعيد مرنة</h3>
+      <p>صباحاً أو مساءً — الجيم مفتوح لك. مواعيد تناسب أي جدول مزدحم بدون أعذار.</p>
+      <div class="svc-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="var(--m)" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div class="sec" id="schedule" style="max-width:1100px">
+  <div class="sec-label reveal"><span>TRAINING HOURS</span></div>
+  <h2 class="sec-title reveal">NO <em>EXCUSES</em></h2>
+  <p class="sec-sub reveal">مواعيد الرجال — يومياً بدون إجازات</p>
+  <div class="schedule-container">
+    <div class="schedule-card reveal-left">
+      <div class="schedule-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--m)"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <h3>الفترة الصباحية</h3>
+      </div>
+      <div class="schedule-body">
+        <div class="time-entry">
+          <div class="time-dot"></div>
+          <div class="time-info">
+            <strong>11:00 ص — 5:00 م</strong>
+            <span>MORNING &amp; AFTERNOON SESSION</span>
+          </div>
+        </div>
+        <div style="margin-top:20px;padding:18px;background:rgba(212,0,255,.06);border-right:2px solid var(--m)">
+          <p style="color:rgba(255,255,255,.5);font-size:.88rem;line-height:1.8">فترة مثالية للتدريب بدون ضغط — الجيم أقل ازدحاماً والطاقة في أوجها</p>
+        </div>
+      </div>
+    </div>
+    <div class="schedule-card highlight-card reveal-right">
+      <div class="schedule-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--m)"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <h3>الفترة المسائية</h3>
+      </div>
+      <div class="schedule-body">
+        <div class="time-entry">
+          <div class="time-dot" style="background:var(--gold);box-shadow:0 0 12px rgba(255,183,0,.6)"></div>
+          <div class="time-info">
+            <strong>7:30 م — 11:00 م</strong>
+            <span>EVENING POWER SESSION</span>
+          </div>
+        </div>
+        <div style="margin-top:20px;padding:18px;background:rgba(255,183,0,.06);border-right:2px solid var(--gold)">
+          <p style="color:rgba(255,255,255,.5);font-size:.88rem;line-height:1.8">الوقت المفضل للمحترفين — أجواء نارية وطاقة عالية تدفعك لحدودك القصوى</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRICING -->
+<div class="sec" id="pricing" style="max-width:1300px">
+  <div class="sec-label reveal"><span>MEMBERSHIP PLANS</span></div>
+  <h2 class="sec-title reveal">INVEST IN <em>YOURSELF</em></h2>
+  <p class="sec-sub reveal">اختر باقتك — كل ضغطة بتروح على واتساب مباشرة</p>
+  <div class="pricing-grid">
+
+    <div class="price-card reveal" onclick="orderPlan('8 حصص في الشهر','350')">
+      <div class="price-plan">8 حصص</div>
+      <span class="price-val">350</span>
+      <span class="price-currency">EGP</span>
+      <span class="price-period">شهرياً — 8 حصص</span>
+      <ul class="price-features">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>8 حصص خلال الشهر</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>مرونة في المواعيد</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>تجديد في أي وقت</li>
+        <li class="dim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>دخول مفتوح</li>
+      </ul>
+      <button class="btn-fire" style="width:100%">اشترك الآن</button>
+    </div>
+
+    <div class="price-card reveal" style="transition-delay:.1s" onclick="orderPlan('12 حصة في الشهر','400')">
+      <div class="price-plan">12 حصة</div>
+      <span class="price-val">400</span>
+      <span class="price-currency">EGP</span>
+      <span class="price-period">شهرياً — 12 حصة</span>
+      <ul class="price-features">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>12 حصة خلال الشهر</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>مرونة في المواعيد</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>تجديد في أي وقت</li>
+        <li class="dim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>دخول مفتوح</li>
+      </ul>
+      <button class="btn-fire" style="width:100%">اشترك الآن</button>
+    </div>
+
+    <div class="price-card hero-plan reveal" style="transition-delay:.2s" onclick="orderPlan('شهر Open','500')">
+      <div class="best-value">الأكثر طلباً</div>
+      <div class="price-plan" style="margin-top:30px">OPEN MONTH</div>
+      <span class="price-val">500</span>
+      <span class="price-currency">EGP</span>
+      <span class="price-period">شهر كامل — دخول غير محدود</span>
+      <ul class="price-features">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>دخول غير محدود</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>الفترتان الصباحية والمسائية</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>تجديد في أي وقت</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>أفضل قيمة شهرية</li>
+      </ul>
+      <button class="btn-fire" style="width:100%;background:linear-gradient(135deg,var(--gold),var(--m))">اشترك الآن</button>
+    </div>
+
+    <div class="price-card reveal" style="transition-delay:.1s" onclick="orderPlan('3 شهور','1350')">
+      <div class="price-plan">3 MONTHS</div>
+      <span class="price-val">1350</span>
+      <span class="price-currency">EGP</span>
+      <span class="price-period">450 جنيه / الشهر &mdash; وفّر 150</span>
+      <ul class="price-features">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>3 شهور مفتوحة</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>دخول غير محدود</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>تجديد في أي وقت</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>توفير 150 جنيه</li>
+      </ul>
+      <button class="btn-fire" style="width:100%">اشترك الآن</button>
+    </div>
+
+    <div class="price-card reveal" style="transition-delay:.2s" onclick="orderPlan('6 شهور','2500')">
+      <div class="price-plan">6 MONTHS</div>
+      <span class="price-val">2500</span>
+      <span class="price-currency">EGP</span>
+      <span class="price-period">416 جنيه / الشهر</span>
+      <ul class="price-features">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>6 شهور مفتوحة</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>دخول غير محدود</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>تجديد في أي وقت</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>أفضل نسبة توفير</li>
+      </ul>
+      <button class="btn-fire" style="width:100%">اشترك الآن</button>
+    </div>
+
+    <div class="price-card hero-plan reveal" style="transition-delay:.3s" onclick="orderPlan('اشتراك سنة كاملة','4600')">
+      <div class="best-value">الأوفر</div>
+      <div class="price-plan" style="margin-top:30px">1 YEAR</div>
+      <span class="price-val">4600</span>
+      <span class="price-currency">EGP</span>
+      <span class="price-period">383 جنيه / الشهر — الأرخص</span>
+      <ul class="price-features">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>سنة كاملة مفتوحة</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>أقل سعر شهري</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>تجديد في أي وقت</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>الاستثمار الأذكى</li>
+      </ul>
+      <button class="btn-fire" style="width:100%;background:linear-gradient(135deg,var(--p),var(--gold))">اشترك الآن</button>
+    </div>
+
+  </div>
+  <div class="price-note-box reveal">
+    <strong>تقدر تجدد اشتراكك في أي وقت</strong> &mdash; عشان تضمن استمرار التمرين من غير توقف &mdash; التجديد سريع وسهل عبر واتساب مباشرة
+  </div>
+</div>
+
+<!-- CONTACT -->
+<div class="sec" id="contact" style="max-width:1100px">
+  <div class="sec-label reveal"><span>GET IN TOUCH</span></div>
+  <h2 class="sec-title reveal">START <em>TODAY</em></h2>
+  <p class="sec-sub reveal">تواصل معنا وهنبدأ رحلتك في نفس اليوم</p>
+  <div class="contact-layout">
+    <div class="contact-side reveal-left">
+      <h3>N13<br><em>ALEXANDRIA</em></h3>
+      <div class="cinfo">
+        <div class="cinfo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--m)" stroke-width="2" width="20" height="20"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div class="cinfo-text"><strong>LOCATION</strong><span>الإسكندرية، مصر</span></div>
+      </div>
+      <div class="cinfo">
+        <div class="cinfo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--m)" stroke-width="2" width="20" height="20"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-5-5 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg></div>
+        <div class="cinfo-text"><strong>WHATSAPP</strong><span dir="ltr">+20 109 053 8057</span></div>
+      </div>
+      <div class="cinfo">
+        <div class="cinfo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--m)" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <div class="cinfo-text"><strong>HOURS — MALES ONLY</strong><span>11ص–5م &nbsp;|&nbsp; 7:30م–11م</span></div>
+      </div>
+      <a class="wa-btn" href="https://wa.me/201090538057?text=مرحبا، أريد الاشتراك في N13 GYM" target="_blank">
+        <svg viewBox="0 0 24 24" fill="#fff" width="22" height="22"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        راسلنا على واتساب الآن
+      </a>
+    </div>
+    <div class="cform reveal-right">
+      <h3>أرسل استفسارك</h3>
+      <div class="fg"><label>الاسم الكامل</label><input type="text" id="fname" placeholder="اكتب اسمك..."></div>
+      <div class="fg"><label>رقم الهاتف</label><input type="tel" id="fphone" placeholder="01xxxxxxxxx"></div>
+      <div class="fg"><label>الباقة المطلوبة</label>
+        <select id="fplan">
+          <option value="">اختر الباقة...</option>
+          <option>8 حصص — 350 جنيه</option>
+          <option>12 حصة — 400 جنيه</option>
+          <option>شهر Open — 500 جنيه</option>
+          <option>3 شهور — 1350 جنيه</option>
+          <option>6 شهور — 2500 جنيه</option>
+          <option>سنة كاملة — 4600 جنيه</option>
+        </select>
+      </div>
+      <div class="fg"><label>ملاحظة</label><textarea id="fmsg" placeholder="أي استفسار..."></textarea></div>
+      <button class="btn-fire" onclick="submitForm()" style="width:100%">إرسال عبر واتساب</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span class="foot-logo">N13 GYM</span>
+  <p class="foot-tagline">FORGE YOUR LEGEND &nbsp;·&nbsp; الإسكندرية، مصر</p>
+  <div class="socials">
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="var(--s)" stroke-width="1.8"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg></a>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="var(--s)" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></a>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="var(--s)" stroke-width="1.8"><path d="M9 12a4 4 0 104 4V4a5 5 0 005 5"/></svg></a>
+    <a href="https://wa.me/201090538057"><svg viewBox="0 0 24 24" fill="none" stroke="var(--s)" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg></a>
+  </div>
+  <div class="foot-bottom"><p>&copy; 2025 N13 GYM &nbsp;·&nbsp; ALL RIGHTS RESERVED &nbsp;·&nbsp; ALEXANDRIA, EGYPT</p></div>
+</footer>
+
+<!-- THREE.JS from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════
+// THREE.JS — ULTRA 3D SCENE
+// ═══════════════════════════════════════════════
+(function(){
+  const canvas = document.getElementById('three-canvas');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 0, 30);
+
+  // Mouse tracking
+  let mouseX=0, mouseY=0;
+  document.addEventListener('mousemove', e=>{
+    mouseX = (e.clientX/window.innerWidth - 0.5)*2;
+    mouseY = -(e.clientY/window.innerHeight - 0.5)*2;
+  });
+
+  // ── PARTICLE FIELD ──
+  const pCount = 3000;
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(pCount*3);
+  const pVel = new Float32Array(pCount*3);
+  const pColor = new Float32Array(pCount*3);
+
+  for(let i=0;i<pCount;i++){
+    const i3 = i*3;
+    pPos[i3]   = (Math.random()-0.5)*120;
+    pPos[i3+1] = (Math.random()-0.5)*80;
+    pPos[i3+2] = (Math.random()-0.5)*60;
+    pVel[i3]   = (Math.random()-0.5)*0.02;
+    pVel[i3+1] = (Math.random()-0.5)*0.015;
+    pVel[i3+2] = (Math.random()-0.5)*0.01;
+    const t = Math.random();
+    if(t<0.5){ pColor[i3]=0.48; pColor[i3+1]=0.19; pColor[i3+2]=1.0; }
+    else if(t<0.8){ pColor[i3]=0.83; pColor[i3+1]=0; pColor[i3+2]=1.0; }
+    else{ pColor[i3]=1; pColor[i3+1]=0.72; pColor[i3+2]=0; }
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(pColor, 3));
+  const pMat = new THREE.PointsMaterial({size:0.12, vertexColors:true, transparent:true, opacity:0.7, sizeAttenuation:true});
+  const particles = new THREE.Points(pGeo, pMat);
+  scene.add(particles);
+
+  // ── GEOMETRIC RINGS ──
+  const rings = [];
+  const ringData = [
+    {r:12, tube:0.04, color:0x7b2fff, opacity:0.4, speed:0.003, tilt:0.4},
+    {r:16, tube:0.03, color:0xd400ff, opacity:0.3, speed:-0.002, tilt:0.8},
+    {r:20, tube:0.025, color:0xffb700, opacity:0.2, speed:0.001, tilt:1.2},
+    {r:9,  tube:0.05, color:0xd400ff, opacity:0.5, speed:-0.005, tilt:0.2},
+  ];
+  ringData.forEach(d=>{
+    const geo = new THREE.TorusGeometry(d.r, d.tube, 4, 100);
+    const mat = new THREE.MeshBasicMaterial({color:d.color, transparent:true, opacity:d.opacity, wireframe:false});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = d.tilt;
+    mesh.rotation.y = Math.random()*Math.PI;
+    mesh.userData = {speed:d.speed};
+    scene.add(mesh);
+    rings.push(mesh);
+  });
+
+  // ── ENERGY LINES ──
+  const lineGroup = new THREE.Group();
+  for(let i=0;i<20;i++){
+    const points = [];
+    const x = (Math.random()-0.5)*80;
+    const y = (Math.random()-0.5)*60;
+    points.push(new THREE.Vector3(x, y-20, (Math.random()-0.5)*10));
+    points.push(new THREE.Vector3(x+(Math.random()-0.5)*5, y+20, (Math.random()-0.5)*10));
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const col = Math.random()>.5 ? 0x7b2fff : 0xd400ff;
+    const mat = new THREE.LineBasicMaterial({color:col, transparent:true, opacity:Math.random()*0.3+0.05});
+    lineGroup.add(new THREE.Line(geo, mat));
+  }
+  scene.add(lineGroup);
+
+  // ── FLOATING ICOSAHEDRA ──
+  const floaters = [];
+  for(let i=0;i<12;i++){
+    const size = Math.random()*0.8+0.2;
+    const geo = i%3===0 ? new THREE.OctahedronGeometry(size) :
+                i%3===1 ? new THREE.TetrahedronGeometry(size) :
+                          new THREE.IcosahedronGeometry(size);
+    const col = [0x7b2fff,0xd400ff,0xffb700][i%3];
+    const mat = new THREE.MeshBasicMaterial({color:col, wireframe:true, transparent:true, opacity:0.4+Math.random()*0.3});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set((Math.random()-0.5)*50, (Math.random()-0.5)*35, (Math.random()-0.5)*15);
+    mesh.userData = {
+      vx:(Math.random()-0.5)*0.03,
+      vy:(Math.random()-0.5)*0.02,
+      rx:Math.random()*0.02,
+      ry:Math.random()*0.015,
+    };
+    scene.add(mesh);
+    floaters.push(mesh);
+  }
+
+  // ── CENTRAL DUMBBELL SHAPE (compound geometry) ──
+  const dbGroup = new THREE.Group();
+  // bar
+  const barGeo = new THREE.CylinderGeometry(0.12, 0.12, 8, 16);
+  const dbMat = new THREE.MeshPhongMaterial({color:0xc0c0c0, shininess:200, specular:0xffffff});
+  const bar = new THREE.Mesh(barGeo, dbMat);
+  bar.rotation.z = Math.PI/2;
+  dbGroup.add(bar);
+  // plates
+  [-3.5,-2.5,2.5,3.5].forEach(x=>{
+    const plateGeo = new THREE.CylinderGeometry(1.2, 1.2, 0.4, 32);
+    const plate = new THREE.Mesh(plateGeo, new THREE.MeshPhongMaterial({color:0x1a0030,shininess:100,specular:0x7b2fff}));
+    plate.rotation.z = Math.PI/2;
+    plate.position.x = x;
+    dbGroup.add(plate);
+  });
+  dbGroup.position.set(0, 0, -8);
+  dbGroup.scale.set(1.5,1.5,1.5);
+  scene.add(dbGroup);
+
+  // Lights for dumbbell
+  const ambLight = new THREE.AmbientLight(0x7b2fff, 0.5);
+  scene.add(ambLight);
+  const ptLight1 = new THREE.PointLight(0xd400ff, 3, 50);
+  ptLight1.position.set(10, 10, 10);
+  scene.add(ptLight1);
+  const ptLight2 = new THREE.PointLight(0x7b2fff, 2, 50);
+  ptLight2.position.set(-10, -5, 5);
+  scene.add(ptLight2);
+  const ptLight3 = new THREE.PointLight(0xffb700, 1.5, 30);
+  ptLight3.position.set(0, -10, 15);
+  scene.add(ptLight3);
+
+  // ── SCROLL-BASED CAMERA ANIMATION ──
+  let scrollY = 0;
+  window.addEventListener('scroll', ()=>{ scrollY = window.scrollY; });
+
+  // ── ANIMATE ──
+  let t = 0;
+  function animate(){
+    requestAnimationFrame(animate);
+    t += 0.01;
+
+    // Camera parallax
+    camera.position.x += (mouseX*3 - camera.position.x)*0.02;
+    camera.position.y += (mouseY*2 - camera.position.y)*0.02;
+    camera.position.z = 30 - scrollY*0.012;
+    camera.lookAt(0, 0, 0);
+
+    // Particles drift
+    const pos = pGeo.attributes.position.array;
+    for(let i=0;i<pCount;i++){
+      const i3=i*3;
+      pos[i3]   += pVel[i3]   + Math.sin(t+i)*0.002;
+      pos[i3+1] += pVel[i3+1] + Math.cos(t+i*0.7)*0.002;
+      pos[i3+2] += pVel[i3+2];
+      if(Math.abs(pos[i3])>60) pVel[i3]*=-1;
+      if(Math.abs(pos[i3+1])>40) pVel[i3+1]*=-1;
+      if(Math.abs(pos[i3+2])>30) pVel[i3+2]*=-1;
+    }
+    pGeo.attributes.position.needsUpdate = true;
+
+    // Rings rotate
+    rings.forEach(r=>{ r.rotation.y += r.userData.speed; r.rotation.z += r.userData.speed*0.5; });
+
+    // Floaters move
+    floaters.forEach(f=>{
+      f.position.x += f.userData.vx;
+      f.position.y += f.userData.vy + Math.sin(t+f.position.x)*0.005;
+      f.rotation.x += f.userData.rx;
+      f.rotation.y += f.userData.ry;
+      if(Math.abs(f.position.x)>25) f.userData.vx*=-1;
+      if(Math.abs(f.position.y)>18) f.userData.vy*=-1;
+    });
+
+    // Dumbbell float + rotate
+    dbGroup.rotation.y = t*0.3 + mouseX*0.5;
+    dbGroup.rotation.x = Math.sin(t*0.5)*0.2 + mouseY*0.2;
+    dbGroup.position.y = Math.sin(t*0.7)*1.5;
+
+    // Light pulse
+    ptLight1.intensity = 2.5 + Math.sin(t*2)*1.5;
+    ptLight3.intensity = 1.5 + Math.cos(t*1.5)*1;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize',()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+})();
+
+// ═══════════════════════════════════════════════
+// CURSOR
+// ═══════════════════════════════════════════════
+const cur=document.getElementById('cur'), dot=document.getElementById('curDot');
+let mx=0,my=0,cx=0,cy=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.cssText=`left:${mx}px;top:${my}px`;});
+document.querySelectorAll('a,button,[onclick]').forEach(el=>{
+  el.addEventListener('mouseenter',()=>cur.classList.add('hover'));
+  el.addEventListener('mouseleave',()=>cur.classList.remove('hover'));
+});
+(function a(){cx+=(mx-cx)*.15;cy+=(my-cy)*.15;cur.style.cssText=`left:${cx-8}px;top:${cy-8}px`;requestAnimationFrame(a);})();
+
+// ═══════════════════════════════════════════════
+// LOADER
+// ═══════════════════════════════════════════════
+window.addEventListener('load',()=>{
+  setTimeout(()=>document.getElementById('loader').classList.add('hide'), 2200);
+});
+
+// ═══════════════════════════════════════════════
+// SCROLL REVEAL
+// ═══════════════════════════════════════════════
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('in');
+      const n=e.target.querySelector('[data-target]');
+      if(n&&!n.dataset.done){
+        n.dataset.done=1;
+        let c=0,tgt=+n.dataset.target,sp=tgt/80;
+        const ti=setInterval(()=>{c+=sp;if(c>=tgt){c=tgt;clearInterval(ti);}n.textContent=Math.floor(c)+(tgt>=100?'+':'');},18);
+      }
+    }
+  });
+},{threshold:0.1});
+document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(el=>io.observe(el));
+
+// ═══════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════
+window.addEventListener('scroll',()=>{
+  document.getElementById('nav').classList.toggle('scrolled', scrollY>60);
+});
+function toggleNav(){
+  const nl=document.getElementById('navLinks');
+  const op=nl.style.display==='flex';
+  nl.style.cssText=op?'display:none':'display:flex;flex-direction:column;position:fixed;top:60px;right:0;left:0;background:rgba(3,0,6,.98);padding:24px 30px;gap:18px;z-index:999;border-bottom:1px solid rgba(212,0,255,.15)';
+}
+function goContact(){document.getElementById('contact').scrollIntoView({behavior:'smooth'});}
+
+// ═══════════════════════════════════════════════
+// 3D CARD HOVER
+// ═══════════════════════════════════════════════
+document.querySelectorAll('.price-card,.svc-card,.schedule-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const rx=-((e.clientY-r.top)/r.height-.5)*20;
+    const ry=((e.clientX-r.left)/r.width-.5)*20;
+    card.style.transform=`perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-8px)`;
+    card.style.transition='none';
+  });
+  card.addEventListener('mouseleave',()=>{
+    card.style.transform='';
+    card.style.transition='transform .6s ease';
+  });
+});
+
+// ═══════════════════════════════════════════════
+// ORDER → WHATSAPP
+// ═══════════════════════════════════════════════
+function orderPlan(plan, price){
+  const msg=encodeURIComponent(`مرحبا N13 GYM\nأريد الاشتراك في: ${plan}\nالسعر: ${price} جنيه\nأرجو التواصل معي`);
+  window.open(`https://wa.me/201090538057?text=${msg}`,'_blank');
+}
+
+function submitForm(){
+  const name=document.getElementById('fname').value.trim();
+  const phone=document.getElementById('fphone').value.trim();
+  const plan=document.getElementById('fplan').value;
+  const extra=document.getElementById('fmsg').value.trim();
+  if(!name||!phone){showToast('يرجى كتابة الاسم ورقم الهاتف');return;}
+  let text=`مرحبا N13 GYM\nالاسم: ${name}\nالهاتف: ${phone}`;
+  if(plan) text+=`\nالباقة: ${plan}`;
+  if(extra) text+=`\nملاحظة: ${extra}`;
+  window.open(`https://wa.me/201090538057?text=${encodeURIComponent(text)}`,'_blank');
+  showToast('جارٍ فتح واتساب...');
+}
+
+function showToast(m){
+  const t=document.getElementById('toast');
+  t.textContent=m; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+</script>
+</body>
+</html>
